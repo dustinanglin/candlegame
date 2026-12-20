@@ -1,0 +1,15 @@
+{
+  "name": "candlegame",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sniff-and-guess candle game for the Anglin family Christmas",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir dist"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

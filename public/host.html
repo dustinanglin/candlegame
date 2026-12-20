@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#33186b" />
+  <meta name="robots" content="noindex" />
+  <title>Host · Whiff Upon a Star</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main style="padding-bottom:60px">
+    <div class="logo">
+      <h1>Host Mode 🎩</h1>
+      <p>Whiff Upon a Star, behind the curtain</p>
+    </div>
+
+    <section id="login" class="panel hidden">
+      <h2 id="login-title">Host PIN</h2>
+      <p class="sub" id="login-sub"></p>
+      <input id="pin" class="field" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" />
+      <div style="height:12px"></div>
+      <button id="login-go" class="btn block">Open the curtain</button>
+      <p id="login-err" style="color:#a0153e;font-weight:600"></p>
+    </section>
+
+    <section id="host" class="hidden">
+      <div class="panel">
+        <h2>Invite the family 📱</h2>
+        <p class="sub">Everyone opens this on their phone:</p>
+        <div class="big-link" id="link"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Which candle is in each box? 🎁</h2>
+        <p class="sub" id="order-sub">
+          Write these numbers on the wrapping. Tap two rows to swap them, or use the arrows.
+          Tip: hit Shuffle, then wrap and number the candles to match this list.
+        </p>
+        <div class="row" style="margin-bottom:12px">
+          <button id="shuffle" class="btn teal small">Shuffle 🎲</button>
+          <button id="unshuffle" class="btn ghost small" style="color:var(--ink);background:#f1e8ff">Box order = pack order</button>
+        </div>
+        <div class="order-list" id="order"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Players <span id="pcount"></span></h2>
+        <p class="sub">Green dot means they're connected right now.</p>
+        <div class="roster" id="players"></div>
+      </div>
+
+      <div class="panel" style="text-align:center">
+        <h2>The big moment ✨</h2>
+        <p class="sub" id="reveal-sub"></p>
+        <button id="reveal" class="btn gold pulse block">Reveal the answers to everyone!</button>
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <button id="hide" class="btn ghost small" style="color:var(--ink);background:#f1e8ff">Hide answers again</button>
+          <button id="reset" class="btn ghost small" style="color:#a0153e;background:#ffe0e6">New round (clear all guesses)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/host.js"></script>
+</body>
+</html>
