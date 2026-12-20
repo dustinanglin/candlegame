@@ -21,7 +21,6 @@ let lastLocalEdit = 0;      // ms timestamp of our last change
 let selected = null;        // candle id that is "picked up" by a tap
 let drag = null;            // active drag info
 let pendingRender = false;
-let revealShownFor = null;  // revealedAt we've already set up
 let popBox = null;          // box to bounce on next render
 
 const BANK_ORDER = [...CANDLES].sort((a, b) => a.answer.localeCompare(b.answer)).map((c) => c.id);
@@ -120,7 +119,7 @@ function toBank(id) {
 }
 
 function onChipTap(id) {
-  if (finalized || server?.revealed) return;
+  if (finalized || server?.revealing) return;
   const from = boxOf(id);
   if (selected === id) selected = null;
   else if (selected && from != null) {
@@ -133,7 +132,7 @@ function onChipTap(id) {
   render();
 }
 function onSlotTap(box) {
-  if (finalized || server?.revealed) return;
+  if (finalized || server?.revealing) return;
   if (selected) {
     place(selected, box);
     selected = null;
@@ -169,7 +168,7 @@ function chip(id, inSlot) {
 }
 
 function startPress(e, id, node) {
-  if (finalized || server?.revealed) return;
+  if (finalized || server?.revealing) return;
   if (e.button != null && e.button !== 0) return;
   drag = { id, node, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false, pointerId: e.pointerId };
 }
@@ -272,12 +271,12 @@ function render() {
   pendingRender = false;
   if (!server) return;
 
-  if (server.revealed) {
+  if (server.revealing) {
     renderReveal();
     return;
   }
   $("reveal").classList.add("hidden");
-  revealShownFor = null;
+  resetReveal();
 
   if (!server.me) {
     if (myName) join();
@@ -326,7 +325,7 @@ function render() {
   // bank
   const unused = BANK_ORDER.filter((id) => boxOf(id) == null);
   const bank = $("bank");
-  bank.classList.toggle("hidden", finalized);
+  bank.classList.toggle("hidden", finalized || unused.length === 0); // all matched: get the bank out of the way of the lock button
   const chips = $("chips");
   chips.innerHTML = "";
   for (const id of unused) chips.append(chip(id, false));
@@ -379,7 +378,16 @@ function renderRoster(container, withScores) {
 }
 
 // ------------------------------------------------------------------ reveal
-let revealTimers = [];
+// The host reveals candles one at a time (or all at once). Each newly
+// revealed box flips over here; after the last one we show the score.
+let rv = null; // { key, cards: Map(box -> node), shown: Set, queue: [], timer, finished }
+let wasOnGameScreen = false;
+
+function resetReveal() {
+  if (rv?.timer) clearTimeout(rv.timer);
+  rv = null;
+  wasOnGameScreen = true;
+}
 
 function renderReveal() {
   $("join").classList.add("hidden");
@@ -387,107 +395,170 @@ function renderReveal() {
   $("bank").classList.add("hidden");
   $("reveal").classList.remove("hidden");
 
-  if (revealShownFor === server.revealedAt) {
-    // already playing or played; just refresh the family list
-    if (!$("family-results").classList.contains("hidden")) renderRoster($("family-list"), true);
-    return;
+  // Rebuild when a new reveal starts, or once we learn who we are (the first
+  // update after loading arrives before our join is processed).
+  if (!rv || rv.key !== server.revealedAt || rv.hasMe !== !!server.me) {
+    if (rv?.timer) clearTimeout(rv.timer);
+    // Animate if we watched the game turn into the reveal; on a fresh page
+    // load, show what's already revealed without replaying it.
+    const animate = wasOnGameScreen && !rv;
+    buildRevealCards();
+    if (!animate) {
+      for (const box of server.revealedBoxes) flipCard(box, false);
+    }
+    window.scrollTo(0, 0);
   }
-  revealShownFor = server.revealedAt;
-  const seenKey = LS("seen-reveal");
-  const alreadySeen = localStorage.getItem(seenKey) === String(server.revealedAt);
-  localStorage.setItem(seenKey, String(server.revealedAt));
-  playReveal(!alreadySeen);
+  wasOnGameScreen = false;
+
+  for (const box of server.revealedBoxes) {
+    if (!rv.shown.has(box) && !rv.queue.includes(box)) rv.queue.push(box);
+  }
+  pumpQueue();
+  updateRevealHeader();
+  if (rv.finished) renderRoster($("family-list"), true);
 }
 
-function playReveal(animate) {
-  revealTimers.forEach(clearTimeout);
-  revealTimers = [];
-  window.scrollTo(0, 0);
-  const order = server.order;
-  const mine = server.me ? server.me.guesses : null;
+function buildRevealCards() {
+  rv = { key: server.revealedAt, hasMe: !!server.me, cards: new Map(), shown: new Set(), queue: [], timer: null, finished: false };
   const list = $("reveal-list");
   list.innerHTML = "";
   $("result").innerHTML = "";
   $("family-results").classList.add("hidden");
   $("replay").classList.add("hidden");
-  $("skip").classList.toggle("hidden", !animate);
-  $("reveal-sub").textContent = "And the scents are…";
-
-  let score = 0;
-  const cards = [];
   for (let box = 1; box <= BOX_COUNT; box++) {
-    const c = byId[order[box - 1]];
-    const g = mine ? mine[box] : null;
-    const right = g === c.id;
-    if (right) score++;
-    const yours = mine
-      ? g
-        ? right ? `You said ${byId[g].answer}. Nailed it!` : `You said ${byId[g].answer}.`
-        : "You left this one blank."
-      : "";
-    const card = el("div", { class: "rcard" },
+    const card = el("div", { class: "rcard", dataset: { box } },
       el("div", { class: "inner" },
         el("div", { class: "face front" }, `🎁 Candle #${box}`),
-        el("div", { class: "face back " + (mine ? (right ? "right" : "wrong") : "") },
-          el("div", { class: "n" }, box),
-          el("div", { class: "e" }, c.emoji),
-          el("div", { class: "txt" },
-            el("div", { class: "ans" }, c.answer),
-            el("div", { class: "alias" }, `On the label: “${c.candle}”`),
-            yours && el("div", { class: "yours" }, yours),
-          ),
-          mine && el("div", { class: "mark" }, right ? "✅" : "❌"),
-        ),
+        el("div", { class: "face back" }),
       ),
     );
-    card.dataset.right = right ? "1" : "";
+    rv.cards.set(box, card);
     list.append(card);
-    cards.push(card);
   }
-
-  const finish = () => {
-    revealTimers.forEach(clearTimeout);
-    revealTimers = [];
-    cards.forEach((c) => c.classList.add("flipped"));
-    $("skip").classList.add("hidden");
-    $("reveal-sub").textContent = "Here's how everyone's nose did!";
-    if (mine) {
-      const t = TITLES[score];
-      $("result").innerHTML = "";
-      $("result").append(
-        el("div", { class: "result" },
-          el("div", {}, `${server.me.avatar} ${server.me.name}, you got`),
-          el("div", { class: "score" }, `${score}/10`),
-          el("div", { class: "title" }, t.title),
-          el("div", { class: "blurb" }, t.blurb),
-        ),
-      );
-      if (animate) $("result").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    $("family-results").classList.remove("hidden");
-    renderRoster($("family-list"), true);
-    $("replay").classList.remove("hidden");
-    if (animate) {
-      confetti(4500, 220);
-      setTimeout(() => confetti(3000, 140), 900);
-    }
-  };
-
-  if (!animate) {
-    finish();
-    return;
-  }
-  const step = 1600;
-  cards.forEach((card, i) => {
-    revealTimers.push(setTimeout(() => {
-      card.classList.add("flipped");
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
-      vibrate(card.dataset.right ? [20, 40, 20] : 15);
-      if (card.dataset.right) confetti(900, 30);
-    }, 1200 + i * step));
-  });
-  revealTimers.push(setTimeout(finish, 1200 + cards.length * step + 600));
-  $("skip").onclick = finish;
 }
 
-$("replay").addEventListener("click", () => playReveal(true));
+function myGuesses() {
+  return server.me ? server.me.guesses : null;
+}
+
+function flipCard(box, animate) {
+  const card = rv.cards.get(box);
+  const id = server.answers[box] || (server.order && server.order[box - 1]);
+  if (!card || !id) return;
+  const c = byId[id];
+  const mine = myGuesses();
+  const g = mine ? mine[box] : null;
+  const right = !!mine && g === c.id;
+  const yours = mine
+    ? g
+      ? right ? `You said ${byId[g].answer}. Nailed it!` : `You said ${byId[g].answer}.`
+      : "You left this one blank."
+    : "";
+  const back = card.querySelector(".back");
+  back.className = "face back " + (mine ? (right ? "right" : "wrong") : "");
+  back.innerHTML = "";
+  back.append(
+    el("div", { class: "n" }, box),
+    el("div", { class: "e" }, c.emoji),
+    el("div", { class: "txt" },
+      el("div", { class: "ans" }, c.answer),
+      el("div", { class: "alias" }, `On the label: “${c.candle}”`),
+      yours && el("div", { class: "yours" }, yours),
+    ),
+    mine && el("div", { class: "mark" }, right ? "✅" : "❌"),
+  );
+  card.dataset.right = right ? "1" : "";
+  if (!animate) card.querySelector(".inner").style.transition = "none";
+  card.classList.add("flipped");
+  if (!animate) requestAnimationFrame(() => (card.querySelector(".inner").style.transition = ""));
+  rv.shown.add(box);
+  if (animate) {
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    vibrate(right ? [20, 40, 20] : 15);
+    if (right) confetti(1100, 45);
+  }
+}
+
+function pumpQueue() {
+  if (rv.timer) return;
+  if (!rv.queue.length) {
+    maybeFinish();
+    return;
+  }
+  const box = rv.queue.shift();
+  flipCard(box, true);
+  updateRevealHeader();
+  // Space out flips when several arrive at once (e.g. "reveal all").
+  rv.timer = setTimeout(() => {
+    rv.timer = null;
+    pumpQueue();
+  }, rv.queue.length ? 1400 : 900);
+}
+
+function skipQueue() {
+  if (rv.timer) clearTimeout(rv.timer);
+  rv.timer = null;
+  while (rv.queue.length) flipCard(rv.queue.shift(), false);
+  updateRevealHeader();
+  maybeFinish();
+}
+
+function scoreSoFar() {
+  let n = 0;
+  for (const box of rv.shown) if (rv.cards.get(box).dataset.right) n++;
+  return n;
+}
+
+function updateRevealHeader() {
+  const done = rv.shown.size;
+  const mine = myGuesses();
+  const queued = rv.queue.length > 1;
+  $("skip").classList.toggle("hidden", !queued);
+  if (rv.finished) {
+    $("reveal-sub").textContent = "Here's how everyone's nose did!";
+  } else if (done === 0) {
+    $("reveal-sub").textContent = "Unwrap time! 🎁 Watch for the host to reveal each candle…";
+  } else {
+    $("reveal-sub").textContent = mine
+      ? `${done} of ${BOX_COUNT} revealed · you've got ${scoreSoFar()} right so far!`
+      : `${done} of ${BOX_COUNT} revealed`;
+  }
+}
+
+function maybeFinish() {
+  if (rv.finished || !server.revealed || rv.shown.size < BOX_COUNT) return;
+  rv.finished = true;
+  updateRevealHeader();
+  const mine = myGuesses();
+  const animate = !localStorage.getItem(LS("seen-final")) || localStorage.getItem(LS("seen-final")) !== String(rv.key);
+  localStorage.setItem(LS("seen-final"), String(rv.key));
+  if (mine) {
+    const score = scoreSoFar();
+    const t = TITLES[score];
+    $("result").innerHTML = "";
+    $("result").append(
+      el("div", { class: "result" },
+        el("div", {}, `${server.me.avatar} ${server.me.name}, you got`),
+        el("div", { class: "score" }, `${score}/10`),
+        el("div", { class: "title" }, t.title),
+        el("div", { class: "blurb" }, t.blurb),
+      ),
+    );
+    if (animate) setTimeout(() => $("result").scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+  }
+  $("family-results").classList.remove("hidden");
+  renderRoster($("family-list"), true);
+  $("replay").classList.remove("hidden");
+  if (animate) {
+    confetti(4500, 220);
+    setTimeout(() => confetti(3000, 140), 900);
+  }
+}
+
+$("skip").addEventListener("click", () => rv && skipQueue());
+$("replay").addEventListener("click", () => {
+  buildRevealCards();
+  window.scrollTo(0, 0);
+  for (let box = 1; box <= BOX_COUNT; box++) rv.queue.push(box);
+  pumpQueue();
+});

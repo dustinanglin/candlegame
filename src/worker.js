@@ -29,8 +29,9 @@ export default {
 const DEFAULT_STATE = () => ({
   order: [...CANDLE_IDS], // order[i] = candle id inside wrapped box #(i+1)
   hostPin: null,
-  revealed: false,
-  revealedAt: null,
+  revealed: false, // final: all candles shown and scores out
+  revealedAt: null, // when the reveal started (identifies a reveal session)
+  revealedBoxes: [], // box numbers the host has revealed so far
   players: {}, // id -> { name, avatar, guesses: {boxNo: candleId}, finalized, joinedAt }
 });
 
@@ -39,7 +40,8 @@ export class GameRoom extends DurableObject {
     super(ctx, env);
     this.state = null;
     ctx.blockConcurrencyWhile(async () => {
-      this.state = (await ctx.storage.get("state")) || DEFAULT_STATE();
+      this.state = { ...DEFAULT_STATE(), ...((await ctx.storage.get("state")) || {}) };
+      if (this.state.revealed && !this.state.revealedBoxes.length) this.state.revealedBoxes = allBoxes();
     });
   }
 
@@ -89,7 +91,7 @@ export class GameRoom extends DurableObject {
       case "guesses": {
         if (att.role !== "player") return;
         const p = s.players[att.playerId];
-        if (!p || s.revealed || p.finalized) break;
+        if (!p || s.revealedBoxes.length || p.finalized) break;
         p.guesses = cleanGuesses(msg.guesses);
         await this.save();
         break;
@@ -98,7 +100,7 @@ export class GameRoom extends DurableObject {
       case "finalize": {
         if (att.role !== "player") return;
         const p = s.players[att.playerId];
-        if (!p || s.revealed) break;
+        if (!p || s.revealedBoxes.length) break;
         if (msg.value) {
           if (Object.keys(p.guesses).length !== BOX_COUNT) break;
           p.finalized = true;
@@ -130,6 +132,7 @@ export class GameRoom extends DurableObject {
       // ---- host-only actions ----
       case "setOrder":
       case "reveal":
+      case "revealBox":
       case "hide":
       case "resetGuesses":
       case "kick": {
@@ -141,21 +144,27 @@ export class GameRoom extends DurableObject {
             new Set(order).size === BOX_COUNT &&
             order.every((id) => byId[id]);
           if (!valid) return;
+          if (s.revealedBoxes.length) return; // order is fixed once the reveal starts
           s.order = order;
-        } else if (msg.type === "reveal") {
-          s.revealed = true;
-          s.revealedAt = Date.now();
-        } else if (msg.type === "hide") {
+        } else if (msg.type === "revealBox" || msg.type === "reveal") {
+          const boxes = msg.type === "reveal" ? allBoxes() : [Number(msg.box)];
+          for (const box of boxes) {
+            if (box >= 1 && box <= BOX_COUNT && !s.revealedBoxes.includes(box)) s.revealedBoxes.push(box);
+          }
+          if (!s.revealedAt) s.revealedAt = Date.now();
+          s.revealed = s.revealedBoxes.length === BOX_COUNT;
+        } else if (msg.type === "hide" || msg.type === "resetGuesses") {
           s.revealed = false;
           s.revealedAt = null;
-        } else if (msg.type === "resetGuesses") {
-          s.revealed = false;
-          s.revealedAt = null;
+          s.revealedBoxes = [];
+        }
+        if (msg.type === "resetGuesses") {
           for (const p of Object.values(s.players)) {
             p.guesses = {};
             p.finalized = false;
           }
-        } else if (msg.type === "kick") {
+        }
+        if (msg.type === "kick") {
           delete s.players[cleanId(msg.playerId)];
         }
         await this.save();
@@ -203,7 +212,8 @@ export class GameRoom extends DurableObject {
   viewFor(att) {
     const s = this.state;
     const online = this.onlinePlayerIds();
-    const showAnswers = s.revealed || att.role === "host";
+    const isHost = att.role === "host";
+    const showAnswers = s.revealed || isHost;
 
     const roster = Object.entries(s.players)
       .sort((a, b) => a[1].joinedAt - b[1].joinedAt)
@@ -220,7 +230,7 @@ export class GameRoom extends DurableObject {
           entry.score = scoreOf(p.guesses, s.order);
           entry.title = TITLES[entry.score].title;
         }
-        if (s.revealed || att.role === "host") entry.guesses = p.guesses;
+        if (showAnswers) entry.guesses = p.guesses;
         return entry;
       });
 
@@ -228,11 +238,15 @@ export class GameRoom extends DurableObject {
       type: "state",
       role: att.role || "guest",
       revealed: s.revealed,
+      revealing: s.revealedBoxes.length > 0,
       revealedAt: s.revealedAt,
+      revealedBoxes: s.revealedBoxes,
       hasHost: !!s.hostPin,
       roster,
     };
     if (showAnswers) view.order = s.order;
+    // answers for just the boxes revealed so far
+    view.answers = Object.fromEntries(s.revealedBoxes.map((box) => [box, s.order[box - 1]]));
     if (att.role === "player") {
       const me = s.players[att.playerId];
       view.me = me
@@ -261,6 +275,10 @@ function cleanGuesses(g) {
     }
   }
   return out;
+}
+
+function allBoxes() {
+  return Array.from({ length: BOX_COUNT }, (_, i) => i + 1);
 }
 
 function scoreOf(guesses, order) {

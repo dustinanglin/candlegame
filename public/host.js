@@ -65,12 +65,21 @@ $("unshuffle").addEventListener("click", () => {
   sendOrder([...CANDLE_IDS]);
 });
 
-$("reveal").addEventListener("click", () => {
+// Before the first reveal, warn if anyone is still guessing (guesses lock then).
+function okToStart() {
+  if (server.revealing) return true;
   const notDone = server.roster.filter((p) => !p.finalized).map((p) => p.name);
-  const msg = notDone.length
-    ? `${notDone.join(", ")} ${notDone.length === 1 ? "hasn't" : "haven't"} locked in yet. Reveal anyway?`
-    : "Reveal the answers on everyone's phone?";
-  if (!confirm(msg)) return;
+  if (!notDone.length) return true;
+  return confirm(
+    `${notDone.join(", ")} ${notDone.length === 1 ? "hasn't" : "haven't"} locked in yet. ` +
+      "Revealing a candle locks everyone's guesses. Go ahead?",
+  );
+}
+
+$("reveal").addEventListener("click", () => {
+  if (!okToStart()) return;
+  if (server.revealing && !confirm("Reveal every remaining candle now?")) return;
+  if (!server.revealing && !confirm("Reveal all 10 candles at once?")) return;
   room.send({ type: "reveal" });
   confetti(3000, 180);
 });
@@ -97,7 +106,7 @@ function render() {
   // order list
   const list = $("order");
   list.innerHTML = "";
-  const locked = server.revealed;
+  const locked = server.revealing;
   $("order-sub").style.opacity = locked ? 0.5 : 1;
   server.order.forEach((id, i) => {
     const c = byId[id];
@@ -156,12 +165,32 @@ function render() {
   }
 
   const done = server.roster.filter((p) => p.finalized).length;
+  const shown = server.revealedBoxes.length;
   $("reveal-sub").textContent = server.revealed
-    ? "Answers are showing on everyone's phone right now! 🎉"
-    : `${done} of ${server.roster.length} locked in.`;
+    ? "All 10 revealed. Final scores are on everyone's phone! 🎉"
+    : shown
+      ? `${shown} of 10 revealed so far.`
+      : `${done} of ${server.roster.length} players locked in.`;
   $("reveal").disabled = server.revealed;
-  $("reveal").classList.toggle("pulse", !server.revealed && done > 0 && done === server.roster.length);
-  $("hide").disabled = !server.revealed;
+  $("hide").disabled = !server.revealing;
+
+  const grid = $("reveal-grid");
+  grid.innerHTML = "";
+  for (let box = 1; box <= BOX_COUNT; box++) {
+    const isShown = server.revealedBoxes.includes(box);
+    const c = byId[server.order[box - 1]];
+    const b = isShown
+      ? el("button", { type: "button", class: "done", title: c.answer }, el("span", { class: "e" }, c.emoji), el("small", {}, `#${box}`))
+      : el("button", { type: "button", title: `Reveal candle #${box}` }, `#${box}`, el("small", {}, "🎁 reveal"));
+    if (!isShown) {
+      b.addEventListener("click", () => {
+        if (!okToStart()) return;
+        room.send({ type: "revealBox", box });
+        confetti(900, 40);
+      });
+    }
+    grid.append(b);
+  }
 }
 
 // show the login form if the room never answers our saved PIN
