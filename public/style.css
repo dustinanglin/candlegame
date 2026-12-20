@@ -292,3 +292,15 @@ main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding
 .big-link { font-size: 22px; font-weight: 700; word-break: break-all; color: var(--pink); }
 .kick { border: 0; background: #ffe0e6; color: #a0153e; border-radius: 10px; padding: 4px 10px; }
 .mini-guesses { font-size: 18px; letter-spacing: 1px; }
+
+.reveal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 6px; }
+.reveal-grid button {
+  border: 0; border-radius: 16px; aspect-ratio: 1; font-weight: 700; font-size: 20px; color: #fff;
+  background: repeating-linear-gradient(45deg, #c0392b 0 8px, #b03020 8px 16px); box-shadow: 0 4px 0 #7a1f14;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+  transition: transform .1s;
+}
+.reveal-grid button:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a1f14; }
+.reveal-grid button small { font-size: 12px; font-weight: 500; opacity: .9; }
+.reveal-grid button.done { background: #d7f8e5; color: #18794a; box-shadow: none; cursor: default; }
+.reveal-grid button.done .e { font-size: 24px; }
