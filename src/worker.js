@@ -29,6 +29,7 @@ export default {
 const DEFAULT_STATE = () => ({
   order: [...CANDLE_IDS], // order[i] = candle id inside wrapped box #(i+1)
   hostPin: null,
+  round: 0, // goes up on every "New round", so phones know to ask for names again
   revealed: false, // final: all candles shown and scores out
   revealedAt: null, // when the reveal started (identifies a reveal session)
   revealedBoxes: [], // box numbers the host has revealed so far
@@ -77,6 +78,12 @@ export class GameRoom extends DurableObject {
       case "join": {
         const id = cleanId(msg.playerId);
         if (!id) return;
+        // A phone that slept through a "New round" would rejoin with its old name.
+        // Refuse, and let the state tell it to ask who's playing.
+        if (msg.round != null && msg.round !== s.round) {
+          ws.send(this.viewFor({ role: "guest" }));
+          return;
+        }
         const name = String(msg.name || "").trim().slice(0, 24) || "Mystery Guest";
         const avatar = String(msg.avatar || "🐭").slice(0, 8);
         const p = s.players[id] || { guesses: {}, finalized: false, joinedAt: Date.now() };
@@ -159,10 +166,8 @@ export class GameRoom extends DurableObject {
           s.revealedBoxes = [];
         }
         if (msg.type === "resetGuesses") {
-          for (const p of Object.values(s.players)) {
-            p.guesses = {};
-            p.finalized = false;
-          }
+          s.players = {};
+          s.round += 1;
         }
         if (msg.type === "kick") {
           delete s.players[cleanId(msg.playerId)];
@@ -242,6 +247,7 @@ export class GameRoom extends DurableObject {
       revealedAt: s.revealedAt,
       revealedBoxes: s.revealedBoxes,
       hasHost: !!s.hostPin,
+      round: s.round,
       roster,
     };
     // what the candle in each box looks like, so the board matches the real ones

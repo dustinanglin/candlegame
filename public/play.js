@@ -12,6 +12,7 @@ if (!playerId) {
 }
 let myName = localStorage.getItem(LS("name")) || "";
 let myAvatar = localStorage.getItem(LS("avatar")) || AVATARS[(Math.random() * AVATARS.length) | 0];
+let myRound = Number(localStorage.getItem(LS("round"))) || 0; // the round our name belongs to
 
 // ------------------------------------------------------------------ state
 let server = null;          // last state from the room
@@ -31,7 +32,13 @@ const $ = (id) => document.getElementById(id);
 const room = new Room({
   onState(s) {
     server = s;
+    if (s.round !== myRound) {
+      if (!s.me) forgetMe();
+      myRound = s.round;
+      localStorage.setItem(LS("round"), myRound);
+    }
     if (s.me) {
+      if (room.hello) room.hello.round = myRound; // used when we reconnect
       const idle = Date.now() - lastLocalEdit > 1500;
       if (idle || s.me.finalized !== finalized) {
         guesses = { ...s.me.guesses };
@@ -61,8 +68,19 @@ function pushGuesses() {
   room.send({ type: "guesses", guesses });
 }
 
+// The host started a new round: this phone may be someone else's now.
+function forgetMe() {
+  myName = "";
+  localStorage.removeItem(LS("name"));
+  room.hello = null;
+  guesses = {};
+  finalized = false;
+  selected = null;
+}
+
 // ------------------------------------------------------------------ join screen
 function showJoin() {
+  if (!$("join").classList.contains("hidden")) return; // don't wipe a half-typed name
   $("join").classList.remove("hidden");
   $("name").value = myName;
   const grid = $("avatars");
@@ -79,7 +97,7 @@ function showJoin() {
 }
 
 function join() {
-  room.setHello({ type: "join", playerId, name: myName, avatar: myAvatar });
+  room.setHello({ type: "join", playerId, name: myName, avatar: myAvatar, round: myRound });
 }
 
 $("go").addEventListener("click", () => {

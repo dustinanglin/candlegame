@@ -85,7 +85,7 @@ $("reveal").addEventListener("click", () => {
 });
 $("hide").addEventListener("click", () => room.send({ type: "hide" }));
 $("reset").addEventListener("click", () => {
-  if (confirm("Clear everyone's guesses and start a new round? Players stay joined.")) room.send({ type: "resetGuesses" });
+  if (confirm("Start a new round? This clears all guesses and players, and everyone joins again with a new name.")) room.send({ type: "resetGuesses" });
 });
 
 function render() {
