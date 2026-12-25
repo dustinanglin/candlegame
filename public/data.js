@@ -3,17 +3,30 @@
 // The secret part of the game is which wrapped box holds which candle,
 // and only the host (and the server) knows that.
 
+// `jar` and `lid` are the colors of the real candles. `color` is only the
+// accent on the answer chips.
+const JAR = {
+  blue: "#2f7fe0",
+  green: "#35a853",
+  purple: "#7d3fc0",
+  orange: "#f5821f",
+  yellow: "#fbcf2c",
+  red: "#d6322f",
+  brown: "#8a5a35",
+  tan: "#d9b98a",
+};
+
 export const CANDLES = [
-  { id: "pirates",      candle: "Pirate Life",               answer: "Pirates of the Caribbean", kind: "Ride",   emoji: "🏴‍☠️", color: "#c0392b" },
-  { id: "polynesian",   candle: "Polynesian",                answer: "Polynesian Resort",        kind: "Resort", emoji: "🌺",   color: "#e4108c" },
-  { id: "haunted",      candle: "Haunted",                   answer: "Haunted Mansion",          kind: "Ride",   emoji: "👻",   color: "#6c3fa0" },
-  { id: "passage",      candle: "Banshee Flight",            answer: "Flight of Passage",        kind: "Ride",   emoji: "🐉",   color: "#1fa0a8" },
-  { id: "soarin",       candle: "Flying Over Orange Groves", answer: "Soarin'",                  kind: "Ride",   emoji: "🍊",   color: "#f39c12" },
-  { id: "dolewhip",     candle: "Pineapple Whip",            answer: "Dole Whip",                kind: "Treat",  emoji: "🍍",   color: "#f1c40f" },
-  { id: "contemporary", candle: "Contemporary",              answer: "Contemporary Resort",      kind: "Resort", emoji: "🚝",   color: "#2e86de" },
-  { id: "cruise",       candle: "Magic Cruise Line",         answer: "Disney Cruise Line",       kind: "Cruise", emoji: "🚢",   color: "#1e3799" },
-  { id: "wilderness",   candle: "Wilderness Resort",         answer: "Wilderness Lodge",         kind: "Resort", emoji: "🌲",   color: "#27ae60" },
-  { id: "tiki",         candle: "Tiki Terrace",              answer: "Enchanted Tiki Room",      kind: "Show",   emoji: "🦜",   color: "#16a085" },
+  { id: "pirates",      candle: "Pirate Life",               answer: "Pirates of the Caribbean", kind: "Ride",   emoji: "🏴‍☠️", color: "#c0392b", jar: JAR.blue, lid: JAR.blue },
+  { id: "polynesian",   candle: "Polynesian",                answer: "Polynesian Resort",        kind: "Resort", emoji: "🌺",   color: "#e4108c", jar: JAR.green, lid: JAR.tan },
+  { id: "haunted",      candle: "Haunted",                   answer: "Haunted Mansion",          kind: "Ride",   emoji: "👻",   color: "#6c3fa0", jar: JAR.purple, lid: JAR.purple },
+  { id: "passage",      candle: "Banshee Flight",            answer: "Flight of Passage",        kind: "Ride",   emoji: "🐉",   color: "#1fa0a8", jar: JAR.blue, lid: JAR.purple },
+  { id: "soarin",       candle: "Flying Over Orange Groves", answer: "Soarin'",                  kind: "Ride",   emoji: "🍊",   color: "#f39c12", jar: JAR.orange, lid: JAR.orange },
+  { id: "dolewhip",     candle: "Pineapple Whip",            answer: "Dole Whip",                kind: "Treat",  emoji: "🍍",   color: "#f1c40f", jar: JAR.yellow, lid: JAR.yellow },
+  { id: "contemporary", candle: "Contemporary",              answer: "Contemporary Resort",      kind: "Resort", emoji: "🚝",   color: "#2e86de", jar: JAR.red, lid: JAR.orange },
+  { id: "cruise",       candle: "Magic Cruise Line",         answer: "Disney Cruise Line",       kind: "Cruise", emoji: "🚢",   color: "#1e3799", jar: JAR.blue, lid: JAR.orange },
+  { id: "wilderness",   candle: "Wilderness Resort",         answer: "Wilderness Lodge",         kind: "Resort", emoji: "🌲",   color: "#27ae60", jar: JAR.brown, lid: JAR.brown },
+  { id: "tiki",         candle: "Tiki Terrace",              answer: "Enchanted Tiki Room",      kind: "Show",   emoji: "🦜",   color: "#16a085", jar: JAR.orange, lid: JAR.orange },
 ];
 
 export const CANDLE_IDS = CANDLES.map((c) => c.id);

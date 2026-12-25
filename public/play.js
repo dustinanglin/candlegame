@@ -24,7 +24,6 @@ let pendingRender = false;
 let popBox = null;          // box to bounce on next render
 
 const BANK_ORDER = [...CANDLES].sort((a, b) => a.answer.localeCompare(b.answer)).map((c) => c.id);
-const JAR_COLORS = ["#e4108c", "#26b9bf", "#9b5de5", "#f4a72b", "#2e86de", "#16a085", "#c0392b", "#6c3fa0", "#27ae60", "#f15bb5"];
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,6 +48,10 @@ const room = new Room({
 function boxOf(id) {
   for (const [box, cid] of Object.entries(guesses)) if (cid === id) return Number(box);
   return null;
+}
+function jarStyle(box) {
+  const j = server.jars?.[box - 1];
+  return j ? `--c:${j.jar};--lid:${j.lid}` : "";
 }
 function filledCount() {
   return Object.keys(guesses).length;
@@ -310,7 +313,7 @@ function render() {
       { class: "slot" + (selected && !finalized ? " target" : "") + (popBox === box ? " pop" : ""), dataset: { box } },
       el(
         "div",
-        { class: "candle", style: `--c:${JAR_COLORS[box - 1]}` },
+        { class: "candle", style: jarStyle(box) },
         el("div", { class: "flame" }),
         el("div", { class: "wick" }),
         el("div", { class: "jar" }, el("div", { class: "num" }, box)),
