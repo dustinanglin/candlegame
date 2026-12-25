@@ -244,6 +244,8 @@ export class GameRoom extends DurableObject {
       hasHost: !!s.hostPin,
       roster,
     };
+    // what the candle in each box looks like, so the board matches the real ones
+    view.jars = s.order.map((id) => ({ jar: byId[id].jar, lid: byId[id].lid }));
     if (showAnswers) view.order = s.order;
     // answers for just the boxes revealed so far
     view.answers = Object.fromEntries(s.revealedBoxes.map((box) => [box, s.order[box - 1]]));
