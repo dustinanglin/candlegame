@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d1a" />
+  <title>Auld Lang Sniff</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥂</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Tinos&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main>
+    <!-- join -->
+    <section id="join" class="hidden">
+      <div class="logo">
+        <h1>Auld Lang Sniff</h1>
+        <p><span class="wand">🎉</span> Ten bottles. Ten scents. One great nose. <span class="wand">🥂</span></p>
+      </div>
+      <div class="panel">
+        <h2>Who's sniffing?</h2>
+        <input id="name" class="field" maxlength="24" placeholder="Your name" autocomplete="off" />
+        <div id="avatars" class="avatar-grid"></div>
+        <button id="go" class="btn block">Let's go!</button>
+      </div>
+      <div class="panel">
+        <h2>How to play</h2>
+        <p class="sub" style="margin:0">
+          Every hidden scent has a number. Give it a good sniff, then drag the label you think it matches onto that
+          bottle. Swap as much as you like! When all 10 bottles have a label, lock in and wait for the countdown.
+        </p>
+      </div>
+    </section>
+
+    <!-- game board -->
+    <section id="game" class="hidden">
+      <div class="topbar">
+        <span class="conn" id="conn" title="connection"></span>
+        <span class="ava" id="me-ava"></span>
+        <span class="who" id="me-name"></span>
+        <div class="meter"><i id="meter"></i></div>
+        <span class="count" id="count">0/10</span>
+      </div>
+      <p class="hint" id="hint">Drag a scent onto a bottle, or tap one then the other.</p>
+      <div class="board" id="board"></div>
+
+      <div id="lockbox"></div>
+
+      <div class="panel" id="family-panel">
+        <h2>The party</h2>
+        <div class="roster" id="roster"></div>
+      </div>
+    </section>
+
+    <!-- reveal -->
+    <section id="reveal" class="hidden">
+      <div class="logo">
+        <h1>The Countdown</h1>
+        <p id="reveal-sub">And the scents are…</p>
+      </div>
+      <div class="row" style="justify-content:center;margin:8px 0 14px">
+        <button id="skip" class="btn outline small">Skip ahead</button>
+      </div>
+      <div class="drop" aria-hidden="true">
+        <div class="pole"></div>
+        <div id="ball"><span id="ball-count">10</span></div>
+        <div id="ball-year"></div>
+      </div>
+      <div class="reveal-list" id="reveal-list"></div>
+      <div id="result"></div>
+      <div class="panel family hidden" id="family-results">
+        <h2>Everyone's titles</h2>
+        <div class="roster" id="family-list"></div>
+      </div>
+      <div class="row" style="justify-content:center">
+        <button id="replay" class="btn gold small hidden">Watch it again</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="bank hidden" id="bank">
+    <div class="bank-inner">
+      <h3><span>Scent library</span><span id="bank-note"></span></h3>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/play.js"></script>
+</body>
+</html>

@@ -11,6 +11,8 @@ for every score out of 10.
   candle is in which numbered box, watch progress, and press reveal)
 - Add `?room=something` to either link to run a separate game.
 
+The New Year's version with Demeter scents lives in [`fragrance/`](fragrance/README.md).
+
 ## How it's built
 
 - One Cloudflare Worker (`src/worker.js`) serves the static files in `public/` and runs a
