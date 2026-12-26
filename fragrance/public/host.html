@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d1a" />
+  <meta name="robots" content="noindex" />
+  <title>Host · Auld Lang Sniff</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎩</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Tinos&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main style="padding-bottom:60px">
+    <div class="logo">
+      <h1>Host Mode</h1>
+      <p>Auld Lang Sniff, behind the curtain</p>
+    </div>
+
+    <section id="login" class="panel hidden">
+      <h2 id="login-title">Host PIN</h2>
+      <p class="sub" id="login-sub"></p>
+      <input id="pin" class="field" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" />
+      <div style="height:12px"></div>
+      <button id="login-go" class="btn block">Start hosting</button>
+      <p id="login-err" style="color:#a81e2e;font-weight:500"></p>
+    </section>
+
+    <section id="host" class="hidden">
+      <div class="panel">
+        <h2>Invite the party</h2>
+        <p class="sub">Everyone opens this on their phone:</p>
+        <div class="big-link" id="link"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Which scent has each number?</h2>
+        <p class="sub" id="order-sub">
+          Number your hidden scents to match this list. Tap two rows to swap them, or use the arrows.
+          Tip: hit Shuffle first, then number them to match.
+        </p>
+        <div class="row" style="margin-bottom:12px">
+          <button id="shuffle" class="btn small">Shuffle</button>
+          <button id="unshuffle" class="btn outline small">Back to A to Z</button>
+        </div>
+        <div class="order-list" id="order"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Players <span id="pcount"></span></h2>
+        <p class="sub">Green dot means they're connected right now.</p>
+        <div class="roster" id="players"></div>
+      </div>
+
+      <div class="panel" style="text-align:center">
+        <h2>The countdown</h2>
+        <p class="sub" id="reveal-sub"></p>
+        <p class="sub">Tap a number to reveal that scent on everyone's phone. Each one drops the ball a notch, and the tenth rings in the new year. Guesses lock as soon as the first one is revealed.</p>
+        <div class="reveal-grid" id="reveal-grid"></div>
+        <button id="reveal" class="btn gold block" style="margin-top:14px">Reveal all the rest at once</button>
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <button id="hide" class="btn outline small">Hide answers again</button>
+          <button id="reset" class="btn outline small danger">New round (clear players and guesses)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/host.js"></script>
+</body>
+</html>
